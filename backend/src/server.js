@@ -1,4 +1,6 @@
 import "dotenv/config";
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import helmet from "helmet";
 import connectDB from "./config/db.js";
@@ -14,6 +16,7 @@ import cors from "cors";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
 import { globalLimiter } from "./middleware/rateLimitMiddleware.js";
 import mongoSanitize from "express-mongo-sanitize";
+import ApiError from "./utils/ApiError.js";
 import pinoHttp from "pino-http";
 import compression from "compression";
 import mongoose from "mongoose";
@@ -105,8 +108,18 @@ app.get("/health", (req, res) => {
 
 app.use("/api", globalLimiter);
 app.use(express.json());
-// Strip $ and . keys from req.body/query/params before any route handler.
-app.use(mongoSanitize());
+app.use((req, res, next) => {
+  if (req.body) mongoSanitize.sanitize(req.body);
+  if (req.params) mongoSanitize.sanitize(req.params);
+  if (req.headers) mongoSanitize.sanitize(req.headers);
+
+  const query = req.query;
+  if (query && mongoSanitize.has(query)) {
+    return next(new ApiError(400, "Invalid query parameters."));
+  }
+
+  next();
+});
 
 app.use("/api/user", userRoutes);
 app.use("/api/user/address", addressRoute);
@@ -117,8 +130,12 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payment", paymentRoutes);
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+app.use(express.static(path.join(__dirname, "public")));
+
 app.get("/", (req, res) => {
-  res.send("Hello World");
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 app.use(notFound);
