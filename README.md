@@ -1,5 +1,7 @@
 # E-Commerce API
 
+[Azure API](https://ecom-api-a9crazb4eub0cbeq.centralindia-01.azurewebsites.net/) · [Health check](https://ecom-api-a9crazb4eub0cbeq.centralindia-01.azurewebsites.net/health) · In development
+
 A Node.js and Express REST API for a store that sells products in different sizes and colours. MongoDB stores products, carts and orders. The API also handles addresses, reviews and wishlists.
 
 ## From cart to order
